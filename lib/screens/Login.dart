@@ -15,6 +15,7 @@ class Login extends StatefulWidget {
 class _LoginState extends State<Login> {
   var emailc = TextEditingController();
   var passc = TextEditingController();
+  bool _isPasswordVisible = false;
 
   void login(String email, String pass) async {
     UserCredential? credential;
@@ -64,6 +65,7 @@ class _LoginState extends State<Login> {
               ),
               TextField(
                 controller: emailc,
+                keyboardType: TextInputType.emailAddress,
                 decoration: InputDecoration(
                     border: OutlineInputBorder(), labelText: 'Email'),
               ),
@@ -72,9 +74,23 @@ class _LoginState extends State<Login> {
               ),
               TextField(
                 controller: passc,
-                obscureText: true,
+                obscureText: !_isPasswordVisible,
                 decoration: InputDecoration(
-                    border: OutlineInputBorder(), labelText: 'Password'),
+                    border: OutlineInputBorder(),
+                    labelText: 'Password',
+                    suffixIcon: IconButton(
+                      icon: Icon(_isPasswordVisible
+                          ? Icons.visibility_off
+                          : Icons.visibility),
+                      tooltip: _isPasswordVisible
+                          ? 'Hide password'
+                          : 'Show password',
+                      onPressed: () {
+                        setState(() {
+                          _isPasswordVisible = !_isPasswordVisible;
+                        });
+                      },
+                    )),
               ),
               SizedBox(height: 30),
               SizedBox(
