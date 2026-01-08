@@ -1,4 +1,5 @@
 import 'package:chatapp/models/UserModel.dart';
+import 'package:chatapp/models/FirebaseHelper.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:chatapp/screens/Homepage.dart';
@@ -70,6 +71,11 @@ class _UpdateProfileState extends State<UpdateProfile> {
         ));
       });
       setState(() {});
+    }
+
+    // Invalidate cache for the updated user
+    if (widget.userModel?.uid != null) {
+      FirebaseHelper.clearCache(widget.userModel!.uid!);
     }
   }
 

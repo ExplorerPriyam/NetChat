@@ -1,0 +1,3 @@
+## 2024-05-23 - [N+1 Query in ListView]
+**Learning:** Found an N+1 query pattern in `Homepage.dart` where `ListView.builder` creates a `FutureBuilder` for each item, triggering a separate network request (`FirebaseHelper.getUserModelbyId`) on every build/rebuild. This causes excessive Firestore reads and poor scrolling performance.
+**Action:** Implemented a simple static in-memory cache in `FirebaseHelper` to store `UserModel` objects. This ensures that repeated lookups for the same user (common in chat lists) are instant and network-free. Added cache invalidation when a user updates their profile.
