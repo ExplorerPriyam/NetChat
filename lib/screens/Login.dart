@@ -15,31 +15,58 @@ class Login extends StatefulWidget {
 class _LoginState extends State<Login> {
   var emailc = TextEditingController();
   var passc = TextEditingController();
+  bool isLoading = false;
 
   void login(String email, String pass) async {
-    UserCredential? credential;
-    try {
-      credential = await FirebaseAuth.instance.signInWithEmailAndPassword(
-          email: emailc.text.trim(), password: passc.text.trim());
-    } on FirebaseAuthException catch (ex) {
-      ScaffoldMessenger.of(context).showSnackBar(new SnackBar(
-        content: Text(ex.toString()),
+    if (email.isEmpty || pass.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Please enter email and password'),
         backgroundColor: Colors.red,
       ));
+      return;
     }
-    if (credential != null) {
+
+    setState(() {
+      isLoading = true;
+    });
+
+    try {
+      UserCredential credential = await FirebaseAuth.instance
+          .signInWithEmailAndPassword(email: email, password: pass);
+
       String uid = credential.user!.uid;
       DocumentSnapshot userData =
           await FirebaseFirestore.instance.collection('users').doc(uid).get();
+
+      if (!mounted) return;
+
       UserModel userModel =
           UserModel.fromMap(userData.data() as Map<String, dynamic>);
-      ScaffoldMessenger.of(context).showSnackBar(new SnackBar(
-        content: Text('Login Sucessfull'),
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Login Successful'),
         backgroundColor: Colors.blue,
       ));
       Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) {
-        return Homepage(userModel: userModel, firebaseuser: credential!.user);
+        return Homepage(userModel: userModel, firebaseuser: credential.user);
       }));
+    } on FirebaseAuthException catch (ex) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(ex.message ?? ex.toString()),
+        backgroundColor: Colors.red,
+      ));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('An error occurred: $e'),
+        backgroundColor: Colors.red,
+      ));
+    } finally {
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+        });
+      }
     }
   }
 
@@ -48,54 +75,66 @@ class _LoginState extends State<Login> {
     return Scaffold(
       body: SafeArea(
           child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 35),
+        padding: const EdgeInsets.symmetric(horizontal: 35),
         child: Center(
           child: SingleChildScrollView(
             child: Column(children: [
-              Text(
+              const Text(
                 'Net Chat',
                 style: TextStyle(
                     color: Colors.blueAccent,
                     fontSize: 35,
                     fontWeight: FontWeight.w600),
               ),
-              SizedBox(
+              const SizedBox(
                 height: 10,
               ),
               TextField(
                 controller: emailc,
-                decoration: InputDecoration(
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                decoration: const InputDecoration(
                     border: OutlineInputBorder(), labelText: 'Email'),
               ),
-              SizedBox(
+              const SizedBox(
                 height: 10,
               ),
               TextField(
                 controller: passc,
                 obscureText: true,
-                decoration: InputDecoration(
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) =>
+                    login(emailc.text.trim(), passc.text.trim()),
+                decoration: const InputDecoration(
                     border: OutlineInputBorder(), labelText: 'Password'),
               ),
-              SizedBox(height: 30),
+              const SizedBox(height: 30),
               SizedBox(
                   width: 120,
                   height: 40,
                   child: ElevatedButton(
-                      onPressed: () {
-                        login(emailc.text.toString(), passc.text.toString());
-                      },
-                      child: Text('Login')))
+                      onPressed: isLoading
+                          ? null
+                          : () {
+                              login(emailc.text.trim(), passc.text.trim());
+                            },
+                      child: isLoading
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2))
+                          : const Text('Login')))
             ]),
           ),
         ),
       )),
       bottomNavigationBar: Container(
-        padding: EdgeInsets.symmetric(vertical: 30),
+        padding: const EdgeInsets.symmetric(vertical: 30),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text(
-              "If you Don't have an Accout😥",
+            const Text(
+              "If you Don't have an Account😥",
               style: TextStyle(
                 fontSize: 20,
                 color: Colors.red,
@@ -110,7 +149,7 @@ class _LoginState extends State<Login> {
                       return Signup();
                     }));
                   },
-                  child: Text('Sign Up')),
+                  child: const Text('Sign Up')),
             )
           ],
         ),
