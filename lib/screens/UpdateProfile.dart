@@ -1,3 +1,4 @@
+import 'package:chatapp/models/FirebaseHelper.dart';
 import 'package:chatapp/models/UserModel.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -48,6 +49,8 @@ class _UpdateProfileState extends State<UpdateProfile> {
           .doc(widget.userModel!.uid)
           .set(widget.userModel!.toMap())
           .then((value) {
+        // Clear cache so next fetch gets updated data
+        FirebaseHelper.clearCache(widget.userModel!.uid!);
         ScaffoldMessenger.of(context).showSnackBar(new SnackBar(
           content: Text('Updated'),
           backgroundColor: Colors.blue,
@@ -64,6 +67,8 @@ class _UpdateProfileState extends State<UpdateProfile> {
           .doc(widget.userModel!.uid)
           .set(widget.userModel!.toMap())
           .then((value) {
+        // Clear cache so next fetch gets updated data
+        FirebaseHelper.clearCache(widget.userModel!.uid!);
         ScaffoldMessenger.of(context).showSnackBar(new SnackBar(
           content: Text('Updated'),
           backgroundColor: Colors.blue,
