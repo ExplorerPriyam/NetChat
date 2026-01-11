@@ -13,73 +13,91 @@ class Signup extends StatefulWidget {
 
 class _SignupState extends State<Signup> {
   var emailc = TextEditingController();
-  bool sucess = false;
+  bool isLoading = false;
   var passc = TextEditingController();
   var cpassc = TextEditingController();
+
   void signUp(String email, String password) async {
+    setState(() {
+      isLoading = true;
+    });
+
     UserCredential? credential;
     try {
       credential = await FirebaseAuth.instance
           .createUserWithEmailAndPassword(email: email, password: password);
     } on FirebaseAuthException catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(new SnackBar(
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(e.toString()),
         backgroundColor: Colors.red,
       ));
     }
+
     if (credential != null) {
       String uid = credential.user!.uid;
-      UserModel newuser = new UserModel(
+      UserModel newuser = UserModel(
           uid: uid,
-          email: emailc.text.trim(),
+          email: email,
           fullname: '',
           profilepic: '',
           phoneno: '');
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(uid)
-          .set(newuser.toMap())
-          .then((value) {
-        ScaffoldMessenger.of(context).showSnackBar(new SnackBar(
+
+      try {
+        await FirebaseFirestore.instance
+            .collection('users')
+            .doc(uid)
+            .set(newuser.toMap());
+
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text('New User Created'),
           backgroundColor: Colors.blue,
         ));
-        setState(() {
-          Navigator.push(context, MaterialPageRoute(
-            builder: (context) {
-              return CompleteProfile(
-                  userModel: newuser, firebaseUser: credential!.user!);
-            },
-          ));
-        });
+
+        Navigator.push(context, MaterialPageRoute(
+          builder: (context) {
+            return CompleteProfile(
+                userModel: newuser, firebaseUser: credential!.user!);
+          },
+        ));
+      } catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(e.toString()),
+          backgroundColor: Colors.red,
+        ));
+      }
+    }
+
+    if (mounted) {
+      setState(() {
+        isLoading = false;
       });
     }
   }
 
-  checkValue() async {
-    if (emailc.text == '' || passc.text == '' || cpassc.text == '') {
-      return {
-        ScaffoldMessenger.of(context).showSnackBar(new SnackBar(
-          content: Text('Empty'),
-          backgroundColor: Colors.red,
-        ))
-      };
-    } else if (passc.value != cpassc.value) {
-      return {
-        ScaffoldMessenger.of(context).showSnackBar(new SnackBar(
-          content: Text('password missmatch'),
-          backgroundColor: Colors.red,
-        ))
-      };
-    } else {
-      return {
-        ScaffoldMessenger.of(context).showSnackBar(new SnackBar(
-          content: Text('Email Password combination ok'),
-          backgroundColor: Colors.blue,
-        )),
-        signUp(emailc.text.trim(), passc.text.trim())
-      };
+  void checkValue() {
+    String email = emailc.text.trim();
+    String pass = passc.text.trim();
+    String cpass = cpassc.text.trim();
+
+    if (email.isEmpty || pass.isEmpty || cpass.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Please fill all fields'),
+        backgroundColor: Colors.red,
+      ));
+      return;
     }
+
+    if (pass != cpass) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Passwords do not match'),
+        backgroundColor: Colors.red,
+      ));
+      return;
+    }
+
+    signUp(email, pass);
   }
 
   @override
@@ -104,6 +122,7 @@ class _SignupState extends State<Signup> {
               TextField(
                 controller: emailc,
                 keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
                 decoration: InputDecoration(
                     border: OutlineInputBorder(), labelText: 'Email'),
               ),
@@ -113,6 +132,7 @@ class _SignupState extends State<Signup> {
               TextField(
                 controller: passc,
                 obscureText: true,
+                textInputAction: TextInputAction.next,
                 decoration: InputDecoration(
                     border: OutlineInputBorder(), labelText: 'Password'),
               ),
@@ -122,6 +142,10 @@ class _SignupState extends State<Signup> {
               TextField(
                 obscureText: true,
                 controller: cpassc,
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) {
+                   if (!isLoading) checkValue();
+                },
                 decoration: InputDecoration(
                     border: OutlineInputBorder(),
                     labelText: 'Confirm Password'),
@@ -131,11 +155,12 @@ class _SignupState extends State<Signup> {
                   width: 120,
                   height: 40,
                   child: ElevatedButton(
-                      onPressed: () async {
+                      onPressed: isLoading ? null : () {
                         checkValue();
-                        //    Navigator.pushNamed(context, 'CompleteProfile');
                       },
-                      child: Text('SignUp')))
+                      child: isLoading
+                          ? const CircularProgressIndicator(color: Colors.white)
+                          : const Text('SignUp')))
             ]),
           ),
         ),
