@@ -15,8 +15,12 @@ class Login extends StatefulWidget {
 class _LoginState extends State<Login> {
   var emailc = TextEditingController();
   var passc = TextEditingController();
+  bool isLoading = false;
 
   void login(String email, String pass) async {
+    setState(() {
+      isLoading = true;
+    });
     UserCredential? credential;
     try {
       credential = await FirebaseAuth.instance.signInWithEmailAndPassword(
@@ -26,6 +30,9 @@ class _LoginState extends State<Login> {
         content: Text(ex.toString()),
         backgroundColor: Colors.red,
       ));
+      setState(() {
+        isLoading = false;
+      });
     }
     if (credential != null) {
       String uid = credential.user!.uid;
@@ -81,10 +88,20 @@ class _LoginState extends State<Login> {
                   width: 120,
                   height: 40,
                   child: ElevatedButton(
-                      onPressed: () {
-                        login(emailc.text.toString(), passc.text.toString());
-                      },
-                      child: Text('Login')))
+                      onPressed: isLoading
+                          ? null
+                          : () {
+                              login(emailc.text.toString(),
+                                  passc.text.toString());
+                            },
+                      child: isLoading
+                          ? SizedBox(
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                              ))
+                          : Text('Login')))
             ]),
           ),
         ),
