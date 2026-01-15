@@ -1,0 +1,3 @@
+## 2024-05-22 - N+1 Query in Homepage
+**Learning:** The `Homepage.dart` was triggering a separate Firestore read for every chat item in the `ListView.builder` because `FirebaseHelper.getUserModelbyId` was being called inside `FutureBuilder` without any caching. This is a classic N+1 query problem that degrades performance significantly as the list grows or the user scrolls.
+**Action:** Always implement a caching layer for frequent data fetches, especially those triggered inside list item builders. For this case, a static in-memory cache in `FirebaseHelper` was sufficient to solve the network bottleneck.
