@@ -15,31 +15,64 @@ class Login extends StatefulWidget {
 class _LoginState extends State<Login> {
   var emailc = TextEditingController();
   var passc = TextEditingController();
+  bool isLoading = false;
 
   void login(String email, String pass) async {
+    if (email.trim().isEmpty || pass.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Please enter both email and password'),
+        backgroundColor: Colors.red,
+      ));
+      return;
+    }
+
+    setState(() {
+      isLoading = true;
+    });
+
     UserCredential? credential;
     try {
       credential = await FirebaseAuth.instance.signInWithEmailAndPassword(
-          email: emailc.text.trim(), password: passc.text.trim());
+          email: email.trim(), password: pass.trim());
     } on FirebaseAuthException catch (ex) {
-      ScaffoldMessenger.of(context).showSnackBar(new SnackBar(
-        content: Text(ex.toString()),
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(ex.message ?? ex.toString()),
         backgroundColor: Colors.red,
       ));
+      setState(() {
+        isLoading = false;
+      });
     }
+
     if (credential != null) {
-      String uid = credential.user!.uid;
-      DocumentSnapshot userData =
-          await FirebaseFirestore.instance.collection('users').doc(uid).get();
-      UserModel userModel =
-          UserModel.fromMap(userData.data() as Map<String, dynamic>);
-      ScaffoldMessenger.of(context).showSnackBar(new SnackBar(
-        content: Text('Login Sucessfull'),
-        backgroundColor: Colors.blue,
-      ));
-      Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) {
-        return Homepage(userModel: userModel, firebaseuser: credential!.user);
-      }));
+      try {
+        String uid = credential.user!.uid;
+        DocumentSnapshot userData =
+            await FirebaseFirestore.instance.collection('users').doc(uid).get();
+        UserModel userModel =
+            UserModel.fromMap(userData.data() as Map<String, dynamic>);
+
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Login Successful'),
+          backgroundColor: Colors.blue,
+        ));
+
+        Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) {
+          return Homepage(userModel: userModel, firebaseuser: credential!.user);
+        }));
+      } catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(e.toString()),
+          backgroundColor: Colors.red,
+        ));
+        setState(() {
+          isLoading = false;
+        });
+      }
     }
   }
 
@@ -64,27 +97,49 @@ class _LoginState extends State<Login> {
               ),
               TextField(
                 controller: emailc,
-                decoration: InputDecoration(
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.email],
+                decoration: const InputDecoration(
                     border: OutlineInputBorder(), labelText: 'Email'),
               ),
-              SizedBox(
+              const SizedBox(
                 height: 10,
               ),
               TextField(
                 controller: passc,
                 obscureText: true,
-                decoration: InputDecoration(
+                textInputAction: TextInputAction.done,
+                autofillHints: const [AutofillHints.password],
+                onSubmitted: (_) {
+                  if (!isLoading) {
+                    login(emailc.text.toString(), passc.text.toString());
+                  }
+                },
+                decoration: const InputDecoration(
                     border: OutlineInputBorder(), labelText: 'Password'),
               ),
-              SizedBox(height: 30),
+              const SizedBox(height: 30),
               SizedBox(
                   width: 120,
                   height: 40,
                   child: ElevatedButton(
-                      onPressed: () {
-                        login(emailc.text.toString(), passc.text.toString());
-                      },
-                      child: Text('Login')))
+                      onPressed: isLoading
+                          ? null
+                          : () {
+                              login(emailc.text.toString(),
+                                  passc.text.toString());
+                            },
+                      child: isLoading
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                color: Colors.blue,
+                                strokeWidth: 2,
+                              ),
+                            )
+                          : const Text('Login')))
             ]),
           ),
         ),
