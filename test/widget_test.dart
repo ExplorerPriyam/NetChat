@@ -11,20 +11,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:chatapp/main.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
+  testWidgets('Splash screen smoke test', (WidgetTester tester) async {
     // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(const Myapp());
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    // Verify that our app starts with the Splashscreen.
+    // The Splashscreen displays 'Net Chat'.
+    expect(find.text('Net Chat'), findsOneWidget);
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    // Pump to exhaust the pending timer (4 seconds in Splashscreen)
+    await tester.pump(const Duration(seconds: 5));
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    // After navigation, we expect to be on Login screen or at least not crashing.
+    // We won't assert specific Login widgets as it might involve complex widget tree,
+    // but ensuring no pending timers is key.
   });
 }
