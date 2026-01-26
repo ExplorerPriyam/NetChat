@@ -52,6 +52,12 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_app_name: ^0.1.0
+
+dependency_overrides:
+  # Override archive to ^3.6.1 to support Dart 3 (removes usage of deprecated UnmodifiableUint8ListView).
+  # Required for building in current environment.
+  archive: ^3.6.1
+
 flutter_app_name:
   name: "Net Chat"
 
