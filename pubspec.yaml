@@ -63,6 +63,10 @@ flutter_app_name:
   # rules and activating additional ones.
   flutter_lints: ^2.0.0
 
+dependency_overrides:
+  # Fix for Dart 3 incompatibility (UnmodifiableUint8ListView) in transitive dependency
+  archive: ^3.6.1
+
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
 

@@ -11,20 +11,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:chatapp/main.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
+  testWidgets('Net Chat smoke test', (WidgetTester tester) async {
     // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(const Myapp());
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    // Wait for the splash screen timer to finish.
+    // The splash screen has a 4 second timer.
+    await tester.pump(const Duration(seconds: 5));
+    // Pump again to ensure the navigation transition completes
+    await tester.pumpAndSettle();
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    // Verify that the 'Net Chat' title appears on the login screen.
+    expect(find.text('Net Chat'), findsOneWidget);
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    // Verify that we are on the login screen (e.g. looking for email field or login button)
+    expect(find.text('Login'), findsOneWidget);
   });
 }
