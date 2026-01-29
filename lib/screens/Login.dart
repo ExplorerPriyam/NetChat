@@ -15,8 +15,13 @@ class Login extends StatefulWidget {
 class _LoginState extends State<Login> {
   var emailc = TextEditingController();
   var passc = TextEditingController();
+  bool isLoading = false;
 
   void login(String email, String pass) async {
+    if (isLoading) return;
+    setState(() {
+      isLoading = true;
+    });
     UserCredential? credential;
     try {
       credential = await FirebaseAuth.instance.signInWithEmailAndPassword(
@@ -26,6 +31,11 @@ class _LoginState extends State<Login> {
         content: Text(ex.toString()),
         backgroundColor: Colors.red,
       ));
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+        });
+      }
     }
     if (credential != null) {
       String uid = credential.user!.uid;
@@ -64,6 +74,9 @@ class _LoginState extends State<Login> {
               ),
               TextField(
                 controller: emailc,
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.email],
                 decoration: InputDecoration(
                     border: OutlineInputBorder(), labelText: 'Email'),
               ),
@@ -73,6 +86,11 @@ class _LoginState extends State<Login> {
               TextField(
                 controller: passc,
                 obscureText: true,
+                textInputAction: TextInputAction.done,
+                autofillHints: const [AutofillHints.password],
+                onSubmitted: (_) {
+                  login(emailc.text.toString(), passc.text.toString());
+                },
                 decoration: InputDecoration(
                     border: OutlineInputBorder(), labelText: 'Password'),
               ),
@@ -81,10 +99,15 @@ class _LoginState extends State<Login> {
                   width: 120,
                   height: 40,
                   child: ElevatedButton(
-                      onPressed: () {
-                        login(emailc.text.toString(), passc.text.toString());
-                      },
-                      child: Text('Login')))
+                      onPressed: isLoading
+                          ? null
+                          : () {
+                              login(emailc.text.toString(),
+                                  passc.text.toString());
+                            },
+                      child: isLoading
+                          ? const CircularProgressIndicator(color: Colors.white)
+                          : Text('Login')))
             ]),
           ),
         ),
