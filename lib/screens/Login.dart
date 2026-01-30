@@ -15,31 +15,47 @@ class Login extends StatefulWidget {
 class _LoginState extends State<Login> {
   var emailc = TextEditingController();
   var passc = TextEditingController();
+  bool isLoading = false;
 
   void login(String email, String pass) async {
-    UserCredential? credential;
+    if (isLoading) return;
+
+    setState(() {
+      isLoading = true;
+    });
+
     try {
-      credential = await FirebaseAuth.instance.signInWithEmailAndPassword(
-          email: emailc.text.trim(), password: passc.text.trim());
-    } on FirebaseAuthException catch (ex) {
-      ScaffoldMessenger.of(context).showSnackBar(new SnackBar(
-        content: Text(ex.toString()),
-        backgroundColor: Colors.red,
-      ));
-    }
-    if (credential != null) {
+      UserCredential credential =
+          await FirebaseAuth.instance.signInWithEmailAndPassword(
+        email: emailc.text.trim(),
+        password: passc.text.trim(),
+      );
+
       String uid = credential.user!.uid;
       DocumentSnapshot userData =
           await FirebaseFirestore.instance.collection('users').doc(uid).get();
       UserModel userModel =
           UserModel.fromMap(userData.data() as Map<String, dynamic>);
-      ScaffoldMessenger.of(context).showSnackBar(new SnackBar(
-        content: Text('Login Sucessfull'),
-        backgroundColor: Colors.blue,
-      ));
-      Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) {
-        return Homepage(userModel: userModel, firebaseuser: credential!.user);
-      }));
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Login Sucessfull'),
+          backgroundColor: Colors.blue,
+        ));
+        Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) {
+          return Homepage(userModel: userModel, firebaseuser: credential.user);
+        }));
+      }
+    } catch (ex) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(ex.toString()),
+          backgroundColor: Colors.red,
+        ));
+        setState(() {
+          isLoading = false;
+        });
+      }
     }
   }
 
@@ -64,6 +80,9 @@ class _LoginState extends State<Login> {
               ),
               TextField(
                 controller: emailc,
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.email],
                 decoration: InputDecoration(
                     border: OutlineInputBorder(), labelText: 'Email'),
               ),
@@ -73,6 +92,9 @@ class _LoginState extends State<Login> {
               TextField(
                 controller: passc,
                 obscureText: true,
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => login(emailc.text.toString(), passc.text.toString()),
+                autofillHints: const [AutofillHints.password],
                 decoration: InputDecoration(
                     border: OutlineInputBorder(), labelText: 'Password'),
               ),
@@ -81,10 +103,19 @@ class _LoginState extends State<Login> {
                   width: 120,
                   height: 40,
                   child: ElevatedButton(
-                      onPressed: () {
-                        login(emailc.text.toString(), passc.text.toString());
-                      },
-                      child: Text('Login')))
+                      onPressed: isLoading
+                          ? null
+                          : () {
+                              login(emailc.text.toString(),
+                                  passc.text.toString());
+                            },
+                      child: isLoading
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                  color: Colors.white, strokeWidth: 2))
+                          : Text('Login')))
             ]),
           ),
         ),
