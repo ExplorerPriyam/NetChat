@@ -64,6 +64,9 @@ class _LoginState extends State<Login> {
               ),
               TextField(
                 controller: emailc,
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.email],
                 decoration: InputDecoration(
                     border: OutlineInputBorder(), labelText: 'Email'),
               ),
@@ -73,6 +76,11 @@ class _LoginState extends State<Login> {
               TextField(
                 controller: passc,
                 obscureText: true,
+                textInputAction: TextInputAction.done,
+                autofillHints: const [AutofillHints.password],
+                onSubmitted: (_) {
+                  login(emailc.text.toString(), passc.text.toString());
+                },
                 decoration: InputDecoration(
                     border: OutlineInputBorder(), labelText: 'Password'),
               ),
