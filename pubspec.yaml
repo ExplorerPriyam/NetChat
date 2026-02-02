@@ -52,6 +52,10 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_app_name: ^0.1.0
+
+dependency_overrides:
+  archive: ^3.6.1
+
 flutter_app_name:
   name: "Net Chat"
 
