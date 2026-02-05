@@ -50,6 +50,7 @@ class _HomepageState extends State<Homepage> {
               child: Text('Update info')),
           IconButton(
               onPressed: () async {
+                FirebaseHelper.clearCache();
                 FirebaseAuth.instance.signOut();
                 Navigator.popUntil(context, (route) => route.isFirst);
                 Navigator.pushReplacement(context,
